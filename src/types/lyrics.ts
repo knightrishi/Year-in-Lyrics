@@ -28,6 +28,8 @@ export interface QuizInput {
   theme: ThemeId;
   photoDataUrl?: string | null;
   variation?: number;
+  excludeTitles?: string[];
+  excludeLyrics?: string[];
 }
 
 export interface GeneratedLyrics {

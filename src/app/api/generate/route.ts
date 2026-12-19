@@ -61,6 +61,12 @@ function sanitizeInput(body: Partial<QuizInput>): QuizInput {
       typeof body.variation === "number" && Number.isFinite(body.variation)
         ? body.variation
         : 0,
+    excludeTitles: Array.isArray(body.excludeTitles)
+      ? body.excludeTitles.map((t) => String(t).trim().slice(0, 60)).filter(Boolean).slice(0, 24)
+      : [],
+    excludeLyrics: Array.isArray(body.excludeLyrics)
+      ? body.excludeLyrics.map((l) => String(l).trim().slice(0, 120)).filter(Boolean).slice(0, 32)
+      : [],
   };
 }
 
@@ -79,6 +85,7 @@ function buildSystemPrompt(): string {
     "- lyrics must be an array of exactly 4 original, rhythmic, poetic chorus lines weaving in their plot twist, highlight, and struggle in the requested mood and genre.",
     "- tracklist must be an array of exactly 3 tracks formatted as '01. Title · MM:SS', '02. Title · MM:SS', '03. Title · MM:SS' with realistic song durations.",
     "- Keep each lyric line concise enough (under 65 characters) to look editorial on a 9:16 music poster.",
+    "- Every generation must produce a completely fresh, unique albumTitle and original lyrics — never reuse titles or opening lines listed in avoidTitles or avoidLines.",
   ].join("\n");
 }
 
@@ -90,7 +97,9 @@ function buildUserPrompt(input: QuizInput): string {
     plotTwist: input.plotTwist || "An unexpected turn changed the script",
     highlight: input.highlight || "A quiet victory I want to remember",
     struggle: input.struggle || "Learning to stand steady in uncertainty",
-    variationSeed: input.variation ?? 0,
+    variationSeed: input.variation ?? Math.floor(Math.random() * 1_000_000),
+    avoidTitles: input.excludeTitles ?? [],
+    avoidLines: input.excludeLyrics ?? [],
   });
 }
 

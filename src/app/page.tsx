@@ -22,6 +22,53 @@ const INITIAL_QUIZ_DATA: QuizInput = {
   variation: 0,
 };
 
+const RECENT_TITLES_KEY = "yil_recent_titles";
+const RECENT_LYRICS_KEY = "yil_recent_lyrics";
+
+function generateFreshSeed(): number {
+  return Math.floor(Math.random() * 900_000_000) + (Date.now() % 100_000_000);
+}
+
+function readRecentList(key: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((item) => String(item)).filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberGenerated(generated: GeneratedLyrics): void {
+  if (typeof window === "undefined") return;
+  try {
+    const titles = [
+      generated.albumTitle,
+      ...readRecentList(RECENT_TITLES_KEY).filter(
+        (t) => t.toLowerCase() !== generated.albumTitle.toLowerCase()
+      ),
+    ].slice(0, 20);
+    window.localStorage.setItem(RECENT_TITLES_KEY, JSON.stringify(titles));
+
+    const prevLyrics = readRecentList(RECENT_LYRICS_KEY);
+    const mergedLyrics = [...generated.lyrics, ...prevLyrics].filter(
+      (line, idx, arr) =>
+        arr.findIndex((other) => other.toLowerCase() === line.toLowerCase()) ===
+        idx
+    );
+    window.localStorage.setItem(
+      RECENT_LYRICS_KEY,
+      JSON.stringify(mergedLyrics.slice(0, 28))
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 async function requestLyrics(input: QuizInput): Promise<GeneratedLyrics> {
   if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") {
     return generateFallbackLyrics(input);
@@ -39,7 +86,9 @@ async function requestLyrics(input: QuizInput): Promise<GeneratedLyrics> {
         highlight: input.highlight,
         struggle: input.struggle,
         theme: input.theme,
-        variation: input.variation ?? 0,
+        variation: input.variation ?? generateFreshSeed(),
+        excludeTitles: input.excludeTitles ?? [],
+        excludeLyrics: input.excludeLyrics ?? [],
       }),
     });
 
@@ -78,7 +127,12 @@ export default function HomePage() {
 
   const handleQuizComplete = async (completedInput: QuizInput) => {
     prepareForPlayback();
-    const payload: QuizInput = { ...completedInput, variation: 0 };
+    const payload: QuizInput = {
+      ...completedInput,
+      variation: generateFreshSeed(),
+      excludeTitles: readRecentList(RECENT_TITLES_KEY),
+      excludeLyrics: readRecentList(RECENT_LYRICS_KEY),
+    };
     setQuizData(payload);
     setTrackVibe(payload.genre, payload.mood);
     clearPendingSing();
@@ -87,6 +141,7 @@ export default function HomePage() {
 
     const minDelay = new Promise((resolve) => setTimeout(resolve, 1250));
     const [generated] = await Promise.all([requestLyrics(payload), minDelay]);
+    rememberGenerated(generated);
 
     setPosterData({
       artistName: payload.name.trim() || "Listener",
@@ -117,11 +172,22 @@ export default function HomePage() {
     setIsRegenerating(true);
     clearPendingSing();
     stopSinging();
-    const nextVariation = (quizData.variation ?? 0) + 1;
-    const nextInput: QuizInput = { ...quizData, variation: nextVariation };
+    const nextInput: QuizInput = {
+      ...quizData,
+      variation: generateFreshSeed(),
+      excludeTitles: [
+        posterData.albumTitle,
+        ...readRecentList(RECENT_TITLES_KEY),
+      ].slice(0, 20),
+      excludeLyrics: [
+        ...posterData.lyrics,
+        ...readRecentList(RECENT_LYRICS_KEY),
+      ].slice(0, 28),
+    };
     setQuizData(nextInput);
 
     const generated = await requestLyrics(nextInput);
+    rememberGenerated(generated);
     setPosterData((prev) =>
       prev
         ? {
