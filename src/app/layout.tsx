@@ -66,7 +66,15 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${metalMania.variable} ${sevillana.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#0B0A0C] text-[#F5F1EB] font-sans selection:bg-[#E7B57E]/30 selection:text-white flex flex-col">
-        <AudioProvider>{children}</AudioProvider>
+        <AudioProvider>
+          <div className="flex-1 flex flex-col">{children}</div>
+          <footer className="relative z-10 w-full border-t border-white/10 bg-[#0B0A0C] px-5 pt-4 pb-20 sm:py-4 text-center font-mono text-[11px] tracking-[0.16em] text-stone-400">
+            Made by{" "}
+            <span className="text-[#E7B57E] font-medium">
+              knightRishi/Arnav
+            </span>
+          </footer>
+        </AudioProvider>
       </body>
     </html>
   );
