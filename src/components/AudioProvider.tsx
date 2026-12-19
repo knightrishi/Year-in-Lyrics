@@ -13,6 +13,7 @@ import { BackgroundAudioBar } from "@/components/BackgroundAudioBar";
 import { BackgroundMusicPlayer, NeuralVocalPlayer } from "@/lib/audioPlayer";
 import {
   DEFAULT_NEURAL_VOICE_ID,
+  getBundledAudioManifest,
   NEURAL_VOICES,
   type AudioTrackItem,
   type AudioTrackManifest,
@@ -125,10 +126,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshTracks = useCallback(async () => {
-    try {
-      const res = await fetch("/api/audio-tracks", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as AudioTrackManifest;
+    const applyManifest = async (data: AudioTrackManifest) => {
       manifestRef.current = data;
       setManifest(data);
 
@@ -144,8 +142,20 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         musicRef.current?.pause();
         setIsMusicPlaying(false);
       }
+    };
+
+    if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") {
+      await applyManifest(getBundledAudioManifest());
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/audio-tracks", { cache: "no-store" });
+      if (!res.ok) throw new Error("audio-tracks unavailable");
+      const data = (await res.json()) as AudioTrackManifest;
+      await applyManifest(data);
     } catch {
-      // ignore discovery error
+      await applyManifest(getBundledAudioManifest());
     }
   }, []);
 
@@ -384,6 +394,17 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     ({ lines, genre, mood, force = false }: SingRequest) => {
       const vocal = vocalRef.current;
       if (!vocal || lines.length === 0) return;
+
+      // On static GitHub Pages builds, avoid firing a failing /api/sing auto-request
+      if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") {
+        if (force) {
+          setVoiceError(
+            "Neural voice playback needs a live server (run locally with `npm run dev` or deploy on Vercel). Background scores work here."
+          );
+        }
+        return;
+      }
+
       if (force) {
         vocal.unlock();
       }

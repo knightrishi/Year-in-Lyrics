@@ -79,3 +79,27 @@ export interface AudioTrackManifest {
   /** Best matched track URL per genre (null when public/audio/ is empty) */
   byGenre: Record<GenreOption, string | null>;
 }
+
+/** Static manifest used on GitHub Pages where Node API routes are unavailable. */
+export function getBundledAudioManifest(): AudioTrackManifest {
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
+  const lofiGuitar = `${basePath}/audio/lofi-guitar.mp3`;
+  const pianoStrings = `${basePath}/audio/piano-strings.mp3`;
+  const cinematicPiano = `${basePath}/audio/cinematic-piano.mp3`;
+
+  return {
+    tracks: [cinematicPiano, lofiGuitar, pianoStrings],
+    trackItems: [
+      { url: cinematicPiano, label: "Cinematic Piano" },
+      { url: lofiGuitar, label: "Warm Jazz Guitar" },
+      { url: pianoStrings, label: "Piano & Strings" },
+    ],
+    byGenre: {
+      "Indie Folk": pianoStrings,
+      "Lo-Fi Hip-Hop": lofiGuitar,
+      "80s Synth-Pop": cinematicPiano,
+      "Midnight R&B": lofiGuitar,
+      "Alternative Rock": cinematicPiano,
+    },
+  };
+}

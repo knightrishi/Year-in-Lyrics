@@ -333,6 +333,11 @@ export class NeuralVocalPlayer {
         if (this.runToken !== myToken) return;
 
         if (!res.ok) {
+          if (res.status === 404 || res.status === 405) {
+            throw new Error(
+              "Neural voice playback needs a live server (run locally with `npm run dev` or deploy on Vercel)."
+            );
+          }
           const errJson = (await res.json().catch(() => ({}))) as {
             error?: string;
           };

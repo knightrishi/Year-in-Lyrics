@@ -23,6 +23,10 @@ const INITIAL_QUIZ_DATA: QuizInput = {
 };
 
 async function requestLyrics(input: QuizInput): Promise<GeneratedLyrics> {
+  if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") {
+    return generateFallbackLyrics(input);
+  }
+
   try {
     const response = await fetch("/api/generate", {
       method: "POST",
