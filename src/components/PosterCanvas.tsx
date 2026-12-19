@@ -9,6 +9,7 @@ interface PosterCanvasProps {
   onChange: (updated: PosterData) => void;
   posterRef: React.RefObject<HTMLDivElement | null>;
   isExporting?: boolean;
+  activeLyricIndex?: number | null;
 }
 
 type EditableField =
@@ -32,6 +33,7 @@ export function PosterCanvas({
   onChange,
   posterRef,
   isExporting = false,
+  activeLyricIndex = null,
 }: PosterCanvasProps) {
   const theme = POSTER_THEMES[poster.theme];
   const [editing, setEditing] = useState<EditableField>(null);
@@ -387,8 +389,23 @@ export function PosterCanvas({
                         onClick={() =>
                           !isExporting && setEditing({ type: "lyric", index })
                         }
-                        className={`font-lyrics text-[15px] leading-[1.28] ${editableHoverClass}`}
-                        style={{ color: theme.textPrimary }}
+                        className={`font-lyrics text-[15px] leading-[1.28] transition-all duration-300 ${editableHoverClass}`}
+                        style={{
+                          color:
+                            !isExporting && activeLyricIndex === index
+                              ? theme.accent
+                              : theme.textPrimary,
+                          opacity:
+                            !isExporting &&
+                            activeLyricIndex !== null &&
+                            activeLyricIndex !== index
+                              ? 0.55
+                              : 1,
+                          transform:
+                            !isExporting && activeLyricIndex === index
+                              ? "scale(1.03)"
+                              : "scale(1)",
+                        }}
                         title="Click to edit lyric line"
                       >
                         {line}

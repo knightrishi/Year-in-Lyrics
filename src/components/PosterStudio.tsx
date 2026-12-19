@@ -8,17 +8,24 @@ import {
   Disc3,
   Download,
   ImagePlus,
+  Loader2,
+  Mic,
   Pencil,
+  Play,
   RefreshCw,
   RotateCcw,
+  Square,
   Trash2,
 } from "lucide-react";
+import { useAudio } from "@/components/AudioProvider";
 import { PosterCanvas } from "@/components/PosterCanvas";
 import { POSTER_THEMES, THEME_LIST } from "@/lib/themes";
-import type { PosterData, ThemeId } from "@/types/lyrics";
+import type { GenreOption, MoodOption, PosterData, ThemeId } from "@/types/lyrics";
 
 interface PosterStudioProps {
   poster: PosterData;
+  mood: MoodOption;
+  genre: GenreOption;
   onUpdatePoster: (updated: PosterData) => void;
   onRegenerate: () => Promise<void>;
   onStartOver: () => void;
@@ -56,6 +63,8 @@ async function readAndCompressPhoto(file: File): Promise<string> {
 
 export function PosterStudio({
   poster,
+  mood,
+  genre,
   onUpdatePoster,
   onRegenerate,
   onStartOver,
@@ -63,6 +72,17 @@ export function PosterStudio({
 }: PosterStudioProps) {
   const posterRef = useRef<HTMLDivElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const {
+    isSinging,
+    isLoadingVoice,
+    voiceError,
+    activeLyricIndex,
+    voices,
+    selectedVoiceId,
+    setSelectedVoiceId,
+    sing,
+    stopSinging,
+  } = useAudio();
 
   const [isExporting, setIsExporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -187,7 +207,7 @@ export function PosterStudio({
       </header>
 
       {/* Main Studio Grid */}
-      <main className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+      <main className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-24 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
         {/* Left: 9:16 Poster Preview */}
         <section className="lg:col-span-6 flex flex-col items-center">
           <div className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px] font-mono text-stone-300">
@@ -202,6 +222,7 @@ export function PosterStudio({
                 onChange={onUpdatePoster}
                 posterRef={posterRef}
                 isExporting={isExporting}
+                activeLyricIndex={activeLyricIndex}
               />
             </div>
           </div>
@@ -224,6 +245,124 @@ export function PosterStudio({
               Switch themes live, remix the lyrics, or click any line on the
               poster to fine-tune the words before exporting.
             </p>
+          </div>
+
+          {/* Neural Voice Performance Card */}
+          <div className="rounded-2xl border border-[#E7B57E]/25 bg-gradient-to-br from-[#E7B57E]/[0.09] via-white/[0.03] to-transparent p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 border ${
+                    isSinging
+                      ? "bg-[#E7B57E] text-[#0B0A0C] border-[#E7B57E]"
+                      : "bg-white/[0.06] text-[#E7B57E] border-white/15"
+                  }`}
+                >
+                  {isLoadingVoice ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#E7B57E]">
+                    {isLoadingVoice
+                      ? "Generating Neural Vocal…"
+                      : isSinging
+                      ? "Now Performing"
+                      : "Neural Vocal Preview"}
+                  </p>
+                  <p className="text-xs text-stone-300 truncate mt-0.5">
+                    {isSinging && activeLyricIndex !== null
+                      ? `Line ${activeLyricIndex + 1} of ${poster.lyrics.length} • ${genre}`
+                      : `Free Microsoft Neural voice matched to ${mood.toLowerCase()}`}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSinging || isLoadingVoice) {
+                    stopSinging();
+                  } else {
+                    sing({
+                      lines: poster.lyrics,
+                      genre,
+                      mood,
+                      force: true,
+                    });
+                  }
+                }}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer ${
+                  isSinging || isLoadingVoice
+                    ? "bg-white/15 hover:bg-white/25 text-white border border-white/20"
+                    : "bg-[#E7B57E] hover:bg-[#f0c593] text-[#0B0A0C] shadow-lg"
+                }`}
+              >
+                {isSinging || isLoadingVoice ? (
+                  <>
+                    <Square className="h-3 w-3 fill-current" />
+                    Stop
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3 fill-current" />
+                    Perform Lyrics
+                  </>
+                )}
+              </button>
+            </div>
+
+            {voiceError && (
+              <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-400/20 rounded-xl px-3 py-2">
+                {voiceError}
+              </p>
+            )}
+
+            {/* Active line progress indicators */}
+            <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+              {poster.lyrics.map((_, idx) => {
+                const isActive = isSinging && activeLyricIndex === idx;
+                const isDone =
+                  isSinging && activeLyricIndex !== null && idx < activeLyricIndex;
+                return (
+                  <div
+                    key={idx}
+                    className={`h-1 rounded-full transition-all duration-300 ${
+                      isActive
+                        ? "bg-[#E7B57E]"
+                        : isDone
+                        ? "bg-[#E7B57E]/50"
+                        : "bg-white/10"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            {voices.length > 0 && (
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <label
+                  htmlFor="vocal-voice-select"
+                  className="font-mono text-[10px] uppercase tracking-[0.18em] text-stone-400 shrink-0"
+                >
+                  Neural Voice
+                </label>
+                <select
+                  id="vocal-voice-select"
+                  value={selectedVoiceId}
+                  onChange={(e) => setSelectedVoiceId(e.target.value)}
+                  className="min-w-0 flex-1 max-w-[240px] rounded-xl bg-[#0B0A0C]/80 border border-white/15 px-3 py-1.5 text-xs text-stone-200 focus:outline-none focus:border-[#E7B57E] cursor-pointer truncate"
+                >
+                  {voices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label} — {v.style}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {/* Primary Export & Sharing Actions */}

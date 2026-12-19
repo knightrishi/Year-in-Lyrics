@@ -6,6 +6,7 @@ import {
   Sevillana,
   Space_Grotesk,
 } from "next/font/google";
+import { AudioProvider } from "@/components/AudioProvider";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -65,7 +66,7 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${metalMania.variable} ${sevillana.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#0B0A0C] text-[#F5F1EB] font-sans selection:bg-[#E7B57E]/30 selection:text-white flex flex-col">
-        {children}
+        <AudioProvider>{children}</AudioProvider>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { useAudio } from "@/components/AudioProvider";
 import {
   GENRE_OPTIONS,
   MOOD_OPTIONS,
@@ -92,6 +93,11 @@ export function QuizFlow({ initialData, onComplete }: QuizFlowProps) {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { setTrackVibe } = useAudio();
+
+  useEffect(() => {
+    setTrackVibe(form.genre, form.mood);
+  }, [form.genre, form.mood, setTrackVibe]);
 
   const activeTheme = POSTER_THEMES[form.theme];
   const progressPercent = ((step + 1) / TOTAL_STEPS) * 100;
@@ -278,7 +284,7 @@ export function QuizFlow({ initialData, onComplete }: QuizFlowProps) {
       </aside>
 
       {/* Right Interactive Question Panel */}
-      <main className="lg:col-span-7 flex flex-col justify-between px-5 py-6 sm:px-10 sm:py-10 lg:px-16 lg:py-12 bg-[#0B0A0C]">
+      <main className="lg:col-span-7 flex flex-col justify-between px-5 pt-6 pb-24 sm:px-10 sm:pt-10 sm:pb-24 lg:px-16 lg:py-12 bg-[#0B0A0C]">
         {/* Top Progress Bar */}
         <div className="w-full max-w-xl mx-auto">
           <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.2em] text-stone-400 mb-3">
